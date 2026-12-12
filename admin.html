@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACNS Live Exam Portal — Examiner</title>
+<link rel="icon" href="assets/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="hdr">
+  <div class="brand"><img class="logo-img" src="assets/logo.png" alt="ACNS AI Solutions LLP"><span>Live Exam Portal</span></div>
+  <div id="status"><span id="who"></span><button id="btnOut" style="padding:4px 10px;font-size:12px">Sign out</button></div>
+</header>
+
+<main class="wrap" id="admin">
+  <div class="tabs noprint">
+    <button data-tab="control" class="on">Exam Control</button>
+    <button data-tab="questions">Question Bank</button>
+    <button data-tab="paper">Question Paper</button>
+    <button data-tab="monitor">Live Monitor</button>
+    <button data-tab="grading">Grading & Results</button>
+  </div>
+
+  <!-- Exam control -->
+  <div id="tab-control">
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0">Exam settings</h3>
+        <label class="muted" style="font-size:13px">Title</label>
+        <input id="exTitle">
+        <label class="muted" style="font-size:13px;display:block;margin-top:10px">Instructions shown to candidate</label>
+        <textarea id="exInstr"></textarea>
+        <div class="row" style="margin-top:10px">
+          <label class="row" style="width:auto"><input type="checkbox" id="exShuffle" style="width:auto"> Shuffle MCQ order</label>
+          <label class="row" style="width:auto"><input type="checkbox" id="exShowResult" style="width:auto"> Candidates can see result after you publish it</label>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="primary" id="saveSettings">Save settings</button><span id="saveSettingsMsg" class="muted" style="font-size:13px"></span></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Exam status: <span id="exStatusPill" class="pill warn">—</span></h3>
+        <p class="muted" style="font-size:14px">Candidates can start only when the exam is <b>LIVE</b>. No time limit — you close it when you decide. Closing auto-submits open attempts.</p>
+        <div class="row"><button class="primary" id="btnGoLive">Go LIVE</button><button class="danger" id="btnClose">Close exam</button><button id="btnReopen">Back to draft</button></div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+        <h4 style="margin:0 0 6px">Candidates</h4>
+        <p class="muted" style="font-size:13px;margin:0 0 8px">Users are created in Supabase → Authentication → Users. Anyone who signs in with a non-admin email is a candidate.</p>
+        <div id="userList" class="muted" style="font-size:13px">Loading…</div>
+        <div class="kpi" style="margin-top:14px">
+          <div class="card"><div class="n" id="kMcq">0</div><div class="l">MCQ questions</div></div>
+          <div class="card"><div class="n" id="kWr">0</div><div class="l">Written questions</div></div>
+          <div class="card"><div class="n" id="kMarks">0</div><div class="l">Total marks</div></div>
+          <div class="card"><div class="n" id="kAtt">0</div><div class="l">Attempts</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question bank -->
+  <div id="tab-questions" class="hidden">
+    <div class="card" style="margin-bottom:14px">
+      <div class="row between">
+        <div><b id="qCount">0 questions</b> <span class="muted" style="font-size:13px">— click <i>Save question bank</i> after editing. Answer keys and rubrics are stored in an admin-only table.</span></div>
+        <div class="row"><button id="addMcq">+ MCQ</button><button id="addWr">+ Written</button><button class="primary" id="saveBank">Save question bank</button></div>
+      </div>
+      <div id="saveBankMsg" class="muted" style="font-size:13px;margin-top:6px"></div>
+    </div>
+    <div id="qlist"></div>
+  </div>
+
+  <!-- Question paper -->
+  <div id="tab-paper" class="hidden">
+    <div class="card noprint" style="margin-bottom:14px"><div class="row between"><span class="muted" style="font-size:13px">Formatted paper from the saved question bank.</span><div class="row"><button id="paperPrint">Print / Save as PDF</button><button id="paperCopy">Copy as text</button><span id="paperMsg" class="muted" style="font-size:13px"></span></div></div></div>
+    <div id="paper"></div>
+  </div>
+
+  <!-- Live monitor -->
+  <div id="tab-monitor" class="hidden">
+    <div class="grid" style="grid-template-columns:minmax(260px,340px) 1fr">
+      <div class="card">
+        <div class="row between"><b>Attempts</b><span id="monLive" class="pill ok">realtime</span></div>
+        <div id="attList" style="margin-top:10px"><div class="muted">No attempts yet.</div></div>
+      </div>
+      <div class="card" id="monDetail">
+        <div class="muted">Select a candidate to watch.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grading -->
+  <div id="tab-grading" class="hidden">
+    <div class="card" style="margin-bottom:14px"><div class="row"><label style="width:auto" class="muted">Attempt:</label><select id="gradeSel" style="max-width:360px"></select><button id="gradeRefresh">Refresh</button><button id="gradeExport">Export JSON (for AI assessment)</button></div></div>
+    <div id="gradeBody" class="muted">Select a submitted attempt.</div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/webrtc.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

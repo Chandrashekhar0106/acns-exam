@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACNS Live Exam Portal — Exam</title>
+<link rel="icon" href="assets/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="hdr">
+  <div class="brand"><img class="logo-img" src="assets/logo.png" alt="ACNS AI Solutions LLP"><span>Live Exam Portal</span></div>
+  <div id="status"><span id="who"></span><button id="btnOut" style="padding:4px 10px;font-size:12px">Sign out</button></div>
+</header>
+
+<main class="wrap" id="cand">
+  <div id="cIntro" class="card">
+    <h2 id="cTitle" style="margin-top:0">Loading…</h2>
+    <p id="cHello" class="muted"></p>
+    <div id="cInstr" style="white-space:pre-wrap"></div>
+    <div class="card" style="margin-top:14px;background:var(--bg)">
+      <b>Camera check</b> <span id="camState" class="pill warn">not started</span>
+      <p class="muted" style="font-size:13px;margin:6px 0 10px">The exam cannot start without your camera. Your video is shown live to the examiner and frames are saved every few seconds.</p>
+      <div class="row"><button id="btnCam">Enable camera</button><video id="camPreview" autoplay muted playsinline style="width:200px;border-radius:8px;background:#000;transform:scaleX(-1);display:none"></video></div>
+    </div>
+    <div id="cStatusMsg" class="muted" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:16px"><button class="primary" id="btnStart" disabled>Start exam (fullscreen)</button></div>
+  </div>
+
+  <div id="cExam" class="hidden">
+    <div class="card">
+      <div class="row between"><b id="cTitle2"></b><span id="cSave" class="muted" style="font-size:13px">All changes saved</span></div>
+      <div id="qnav"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="row between"><span id="qmeta" class="pill acc"></span><span id="qmarks" class="muted" style="font-size:13px"></span></div>
+      <div id="qtext" class="qtext"></div>
+      <div id="qbody"></div>
+      <div class="row between" style="margin-top:16px">
+        <button id="qPrev">← Previous</button>
+        <div class="row"><button id="qNext">Next →</button><button class="primary" id="qSubmit">Submit exam</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="cDone" class="card hidden">
+    <h2 style="margin-top:0">Exam submitted ✔</h2>
+    <p class="muted">Your answers have been recorded. The examiner will assess them and share your report. You may close this window.</p>
+    <div id="cResult" class="hidden"></div>
+  </div>
+</main>
+
+<div id="camPip" class="hidden"><video id="camLive" autoplay muted playsinline></video><span class="lbl">● REC</span></div>
+<div id="vbar" class="hidden"><span>Proctoring active — stay in fullscreen and in camera frame. Flags: <b id="vCount">0</b></span><span id="vLast" class="muted"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/webrtc.js"></script>
+<script src="js/exam.js"></script>
+</body>
+</html>

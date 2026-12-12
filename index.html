@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACNS Live Exam Portal — Login</title>
+<link rel="icon" href="assets/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="hdr">
+  <div class="brand"><img class="logo-img" src="assets/logo.png" alt="ACNS AI Solutions LLP"><span>Live Exam Portal</span></div>
+  <div id="status"></div>
+</header>
+
+<section id="login">
+  <form class="card" id="loginForm" autocomplete="on">
+    <div class="logo"><img class="logo-img" src="assets/logo.png" alt="ACNS AI Solutions LLP"><small class="muted" style="font-size:12px;font-style:italic">Engineering the Future. Today.</small></div>
+    <h2>Exam Portal Login</h2>
+    <p class="sub">Sign in with the email and password given to you by ACNS.</p>
+    <label for="lEmail">Email</label><input id="lEmail" type="email" placeholder="you@example.com" autocomplete="username" inputmode="email" required>
+    <label for="lPass">Password / access code</label><input id="lPass" type="password" placeholder="••••••••" autocomplete="current-password" required>
+    <div id="loginErr"></div>
+    <button class="primary" id="lBtn" type="submit" style="width:100%;margin-top:6px;padding:12px">Login</button>
+    <div class="foot">Proctored assessment · camera and activity are recorded during the exam</div>
+  </form>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script>
+(async function(){
+  const {sb,$}=window.ACNS;
+  // already signed in? route by role
+  const {data:{session}}=await sb.auth.getSession();
+  if(session){const {data:p}=await sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle();if(p){location.replace(p.role==='admin'?'admin.html':'exam.html');return}}
+  $('loginForm').onsubmit=async(e)=>{
+    e.preventDefault();$('loginErr').textContent='';$('lBtn').disabled=true;$('lBtn').textContent='Signing in…';
+    const email=$('lEmail').value.trim().toLowerCase(),password=$('lPass').value;
+    const {data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error){$('loginErr').textContent=error.message==='Invalid login credentials'?'Email or password is incorrect.':error.message;$('lBtn').disabled=false;$('lBtn').textContent='Login';return}
+    const {data:p,error:pe}=await sb.from('profiles').select('role').eq('id',data.user.id).maybeSingle();
+    if(pe||!p){$('loginErr').textContent='Profile not found. Ask the examiner to run the database setup.';$('lBtn').disabled=false;$('lBtn').textContent='Login';return}
+    location.replace(p.role==='admin'?'admin.html':'exam.html');
+  };
+})();
+</script>
+</body>
+</html>
