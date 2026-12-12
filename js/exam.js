@@ -25,18 +25,31 @@
   }
   function render(){
     if(attempt&&attempt.status==='submitted'){showDone();return}
-    if(attempt&&attempt.status==='in_progress'&&exam.status==='live'){if($('cExam').classList.contains('hidden'))startUI();return}
+    if(attempt&&attempt.status==='in_progress'&&exam.status==='live'){
+      if(!$('cExam').classList.contains('hidden'))return;
+      if(stream){startUI();return}
+      // resuming after a disconnect / reload: camera must be enabled again
+      $('cIntro').classList.remove('hidden');$('cExam').classList.add('hidden');$('cDone').classList.add('hidden');
+      $('btnStart').textContent='Resume exam (fullscreen)';$('btnStart').disabled=true;
+      $('cStatusMsg').textContent='Your exam is still in progress — your saved answers are safe. Enable the camera, then click Resume to continue.';return}
+    $('btnStart').textContent='Start exam (fullscreen)';
     $('cIntro').classList.remove('hidden');$('cExam').classList.add('hidden');$('cDone').classList.add('hidden');
     if(exam.status!=='live'){$('cStatusMsg').textContent=exam.status==='closed'?'This exam is closed.':'The exam has not started yet. Keep this page open — it unlocks automatically when the examiner goes live.';$('btnStart').disabled=true}
     else{$('cStatusMsg').textContent='Exam is LIVE. Enable your camera, read the instructions, then click Start.';$('btnStart').disabled=!stream}
   }
   // realtime: exam status changes
+  sb.channel('my-attempt').on('postgres_changes',{event:'*',schema:'public',table:'attempts'},async()=>{
+    if(!exam)return;const {data:att}=await sb.from('attempts').select('*').eq('exam_id',exam.id).eq('user_id',me.id).maybeSingle();
+    if(!att&&attempt){stopProctor();attempt=null;answers={};$('cExam').classList.add('hidden');$('cDone').classList.add('hidden');render();$('cStatusMsg').textContent='The examiner has reset your attempt. Enable the camera and start again.';return}
+    if(att&&attempt&&att.status!==attempt.status){attempt=att;if(att.status==='in_progress'){stopProctor();$('cDone').classList.add('hidden');$('cExam').classList.add('hidden');render()}else render()}
+    else if(att)attempt={...attempt,...att};
+  }).subscribe();
   sb.channel('exam-status').on('postgres_changes',{event:'UPDATE',schema:'public',table:'exams'},p=>{if(exam&&p.new.id===exam.id){exam={...exam,...p.new};if(exam.status==='closed'&&attempt&&attempt.status==='in_progress'){attempt.status='submitted';stopProctor()}render()}}).subscribe();
 
   // ---------- camera ----------
   $('btnCam').onclick=async()=>{
     try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});
-      const v=$('camPreview');v.srcObject=stream;v.style.display='block';$('camState').textContent='camera on';$('camState').className='pill ok';$('btnCam').disabled=true;if(exam&&exam.status==='live')$('btnStart').disabled=false;
+      const v=$('camPreview');v.srcObject=stream;v.style.display='block';$('camState').textContent='camera on';$('camState').className='pill ok';$('btnCam').disabled=true;if(exam&&exam.status==='live')$('btnStart').disabled=false;if(exam&&exam.status==='live'&&attempt&&attempt.status==='in_progress')$('cStatusMsg').textContent='Camera on. Click Resume to continue your exam.';
       stream.getVideoTracks()[0].onended=()=>{logV('Camera stopped');$('camState').textContent='camera lost';$('camState').className='pill bad'};
     }catch(e){$('camState').textContent='permission denied';$('camState').className='pill bad';$('cStatusMsg').textContent='Camera permission is required. Allow camera access in the browser and try again. ('+(e.message||e)+')'}
   };
@@ -44,6 +57,7 @@
   // ---------- start ----------
   $('btnStart').onclick=async()=>{
     if(!stream){$('cStatusMsg').textContent='Enable your camera first.';return}
+    if(attempt&&attempt.status==='in_progress'){try{await document.documentElement.requestFullscreen()}catch(e){}const {data:ans}=await sb.from('answers').select('*').eq('attempt_id',attempt.id);answers={};(ans||[]).forEach(a=>answers[a.question_id]=a);startUI();logV('Resumed exam after reload/disconnect');return}
     if(!(await confirmBox('Start the exam?','Once started, proctoring begins: your camera is streamed to the examiner and all activity is logged. Make sure you are alone and in frame.')))return;
     try{await document.documentElement.requestFullscreen()}catch(e){}
     let ord=qs.map(q=>q.id);
